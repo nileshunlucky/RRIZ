@@ -28,6 +28,49 @@ export default function ChatScreen({ character }: { character: Character }) {
   const [showPricing, setShowPricing] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
 
+  const syncedEmailRef = useRef("");
+  const [view, setView] = useState<{ height: number; top: number }>();
+
+  // Follow the visible screen, so the input sits right above the mobile keyboard
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const update = () => setView({ height: vv.height, top: vv.offsetTop });
+    update();
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+    return () => {
+      vv.removeEventListener("resize", update);
+      vv.removeEventListener("scroll", update);
+    };
+  }, []);
+
+  // Keep the latest message visible when the keyboard opens
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ block: "end" });
+  }, [view?.height]);
+
+  // Create the user in your database once
+  async function addUser(email: string) {
+    if (syncedEmailRef.current === email) return;
+    try {
+      const form = new FormData();
+      form.append("email", email);
+      const res = await fetch(`${API_URL}/add-user`, { method: "POST", body: form });
+      if (res.ok) syncedEmailRef.current = email;
+    } catch (err) {
+      console.error("Failed to add user:", err);
+    }
+  }
+
+  // Sync as soon as a logged-in user opens the chat
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      const email = data.session?.user.email;
+      if (email) addUser(email);
+    });
+  }, []);
+
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, typing]);
@@ -52,6 +95,8 @@ export default function ChatScreen({ character }: { character: Character }) {
         window.location.href = "/signup";
         return;
       }
+
+      await addUser(email); // makes sure the user exists before charging
 
       const res = await fetch(`${API_URL}/api/chat`, {
         method: "POST",
@@ -94,7 +139,10 @@ export default function ChatScreen({ character }: { character: Character }) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="mx-auto flex h-dvh max-w-md flex-col bg-black text-white">
+      <div
+        style={{ height: view?.height ?? "100dvh", top: view?.top ?? 0 }}
+        className="fixed inset-x-0 mx-auto flex max-w-md flex-col overflow-hidden bg-black text-white"
+      >
         <header className="flex items-center gap-3 p-3">
           <Link href="/" aria-label="Back">
             <ChevronLeft />
@@ -105,15 +153,15 @@ export default function ChatScreen({ character }: { character: Character }) {
             aria-label={`View ${character.name}'s profile`}
             className="flex items-center gap-3 text-left"
           >
-            {avatar("h-10 w-10 after:hidden")}
+            {avatar("h-12 w-12 after:hidden")}
             <div>
-              <h1 className="font-semibold leading-tight">{character.name}</h1>
+              <h1 className="text-lg font-semibold leading-tight">{character.name}</h1>
               <p className="text-xs text-zinc-400">{typing ? "typing..." : "AI companion"}</p>
             </div>
           </button>
         </header>
 
-        <div className="flex-1 space-y-2 overflow-y-auto p-3">
+        <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-3 pt-3">
           {messages.map((msg) => (
             <motion.div
               key={msg.id}
@@ -121,9 +169,9 @@ export default function ChatScreen({ character }: { character: Character }) {
               animate={{ opacity: 1, y: 0 }}
               className={`flex items-end gap-2 ${msg.from === "me" ? "justify-end" : ""}`}
             >
-              <div className={`relative max-w-[75%] ${msg.reaction ? "mb-4" : ""}`}>
+              <div className={`relative max-w-[80%] ${msg.reaction ? "mb-4" : ""}`}>
                 <p
-                  className={`break-words rounded-3xl px-4 py-2 text-sm ${
+                  className={`break-words rounded-3xl px-4 py-3 text-base leading-snug ${
                     msg.from === "me" ? GRADIENT : "bg-zinc-800"
                   }`}
                 >
@@ -133,7 +181,7 @@ export default function ChatScreen({ character }: { character: Character }) {
                   <motion.span
                     initial={{ scale: 0 }}
                     animate={{ scale: 1 }}
-                    className="absolute -bottom-3 right-3 rounded-full bg-zinc-700 px-1.5 text-sm"
+                    className="absolute -bottom-3 right-3 rounded-full bg-zinc-700 px-2 py-0.5 text-base"
                   >
                     {msg.reaction}
                   </motion.span>
@@ -142,21 +190,31 @@ export default function ChatScreen({ character }: { character: Character }) {
             </motion.div>
           ))}
           {error && <p role="alert" className="text-center text-xs text-red-400">{error}</p>}
-          <div ref={bottomRef} />
+          <div ref={bottomRef} className="h-20" />
         </div>
 
-        <form onSubmit={send} className="p-3">
-          <div className="flex items-center gap-2 rounded-full bg-zinc-900 p-1 pl-2">
+        <form
+          onSubmit={send}
+          className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black via-black/90 to-transparent px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        >
+          <div className="flex items-center gap-2 rounded-full bg-zinc-900 p-1.5 pl-3">
             <Input
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder="Message..."
               aria-label="Message"
               maxLength={1000}
-              className="h-9 rounded-full border-0 bg-transparent text-white shadow-none focus-visible:border-transparent focus-visible:ring-0 dark:bg-transparent"
+              enterKeyHint="send"
+              className="h-11 text-base md:text-base rounded-full border-0 bg-transparent text-white shadow-none focus-visible:border-transparent focus-visible:ring-0 dark:bg-transparent"
             />
-            <Button type="submit" size="icon" aria-label="Send" className={`${GRADIENT} shrink-0 rounded-full text-white`}>
-              <svg viewBox="0 0 100 100" fill="none" aria-hidden="true" className="size-7">
+            <Button
+              type="submit"
+              size="icon"
+              aria-label="Send"
+              onMouseDown={(e) => e.preventDefault()} // keeps the keyboard open
+              className={`${GRADIENT} size-11 shrink-0 rounded-full text-white`}
+            >
+              <svg viewBox="0 0 100 100" fill="none" aria-hidden="true" className="size-8">
                 <path fill="#FFFFFF" d="M27.8 30.6H69.2C73.4 30.6 76 35.1 73.8 38.7L51.3 74.1C49 77.7 43.5 77.1 42.1 73L38.3 56.8C37.8 54.6 38.8 52.3 40.7 51.2L57.7 41.3C58.8 40.7 59.1 39.2 58.4 38.2C57.7 37.2 56.3 36.9 55.2 37.5L37.8 47.6C35.8 48.7 33.3 48.3 31.8 46.5L23.9 37.2C21.2 34 23.5 30.6 27.8 30.6Z" />
               </svg>
             </Button>
