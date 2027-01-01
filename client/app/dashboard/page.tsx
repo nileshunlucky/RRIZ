@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { characters } from "@/lib/characters";
 import { supabase } from "@/lib/supabaseClient";
-
+import RecentChats from "@/components/RecentChats";
 const GRADIENT =
   "bg-gradient-to-b from-[#d10052] to-[#7a0030] shadow-[0_0_14px_rgba(255,0,98,0.45)]";
 
@@ -142,6 +142,7 @@ export default function Dashboard() {
 
         <main className="mx-auto max-w-md space-y-4">
           <BannerSlider email={email} />
+          <RecentChats email={email} />
 
           <section className="grid grid-cols-2 gap-2 p-2">
             {characters.map((girl) => (

@@ -17,10 +17,18 @@ type Message = { id: number; from: "me" | "her"; text: string; reaction?: string
 const GRADIENT = "bg-gradient-to-b from-[#d10052] to-[#7a0030] shadow-[0_0_14px_rgba(255,0,98,0.45)]";
 const API_URL = "https://rriz.onrender.com";
 
+// A private random key for this browser, so only it can load its chats
+function getChatKey() {
+  let key = localStorage.getItem("rriz_chat_key");
+  if (!key) {
+    key = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+    localStorage.setItem("rriz_chat_key", key);
+  }
+  return key;
+}
+
 export default function ChatScreen({ character }: { character: Character }) {
-  const [messages, setMessages] = useState<Message[]>([
-    { id: 0, from: "her", text: `Hey, I'm ${character.name}. How was your day?` },
-  ]);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [text, setText] = useState("");
   const [typing, setTyping] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -29,6 +37,43 @@ export default function ChatScreen({ character }: { character: Character }) {
   const [showProfile, setShowProfile] = useState(false);
 
   const syncedEmailRef = useRef("");
+  const [loadingChat, setLoadingChat] = useState(true);
+
+  // Load the saved chat
+  useEffect(() => {
+    async function loadHistory() {
+      // Shown only when there are no saved messages
+      const greeting: Message = { id: 0, from: "her", text: `Hey, I'm ${character.name}. How was your day?` };
+      try {
+        const { data } = await supabase.auth.getSession();
+        if (!data.session) return setMessages([greeting]); // guest
+        const query = new URLSearchParams({
+          email: data.session.user.email!,
+          character: character.slug,
+        });
+        const res = await fetch(`${API_URL}/api/history?${query}`, {
+          headers: { "x-chat-key": getChatKey() },
+        });
+        if (!res.ok) throw new Error();
+        const saved: { role: string; content: string; reaction?: string }[] = (await res.json()).messages;
+        setMessages(
+          saved.length
+            ? saved.map((m, id) => ({
+                id,
+                from: m.role === "user" ? "me" : "her",
+                text: m.content,
+                reaction: m.reaction ?? undefined,
+              }))
+            : [greeting]
+        );
+      } catch {
+        setMessages([greeting]); // could not load
+      } finally {
+        setLoadingChat(false);
+      }
+    }
+    loadHistory();
+  }, [character.slug, character.name]);
   const [view, setView] = useState<{ height: number; top: number }>();
 
   // Follow the visible screen, so the input sits right above the mobile keyboard
@@ -78,7 +123,7 @@ export default function ChatScreen({ character }: { character: Character }) {
   async function send(e: FormEvent) {
     e.preventDefault();
     const value = text.trim();
-    if (!value || typing) return;
+    if (!value || typing || loadingChat) return;
 
     const next: Message[] = [...messages, { id: messages.length, from: "me", text: value }];
     setMessages(next);
@@ -103,6 +148,7 @@ export default function ChatScreen({ character }: { character: Character }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email,
+          chat_key: getChatKey(),
           character: character.slug,
           messages: next.slice(-20).map((m) => ({
             role: m.from === "me" ? "user" : "assistant",
@@ -110,7 +156,13 @@ export default function ChatScreen({ character }: { character: Character }) {
           })),
         }),
       });
-      if (res.status === 402) setShowPricing(true); // no credits
+      if (res.status === 402) {
+        // Out of credits: show only the popup, and keep the unsent text in the box
+        setMessages(messages);
+        setText(value);
+        setShowPricing(true);
+        return;
+      }
       if (!res.ok) {
         const body = await res.json().catch(() => null);
         throw new Error(typeof body?.detail === "string" ? body.detail : "");
@@ -162,6 +214,7 @@ export default function ChatScreen({ character }: { character: Character }) {
         </header>
 
         <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-3 pt-3">
+          
           {messages.map((msg) => (
             <motion.div
               key={msg.id}

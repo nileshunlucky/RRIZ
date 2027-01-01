@@ -1,127 +1,68 @@
 "use client";
 
-import React from "react";
 import { motion } from "framer-motion";
-import { Separator } from "@/components/ui/separator";
 import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
+
+const SECTIONS = [
+  ["Acceptance of Terms",
+    "By accessing or using RRIZ, you agree to these Terms & Conditions. If you do not agree, please stop using the app."],
+  ["Age Requirement",
+    "RRIZ is only for people aged 18 or older. We may close any account that we believe belongs to someone under 18."],
+  ["What RRIZ Is",
+    "RRIZ is an AI chat app that helps you practise conversation, flirting and dating skills (your rizz). Every character is a fictional AI, not a real person. Replies can be wrong or inappropriate, and practising here does not guarantee any result in real dating."],
+  ["Not Professional Advice",
+    "RRIZ is not therapy, counselling or medical advice. If you are in danger or thinking about harming yourself, contact local emergency services or someone you trust right away."],
+  ["Acceptable Use",
+    "Do not use RRIZ for illegal content, sexual content involving minors, harassment, threats, or impersonating real people. Do not share other people’s private information, attack or reverse engineer the service, or try to get free credits through fake accounts. Breaking these rules may end your account."],
+  ["Your Chats and Data",
+    "We store your email, credit balance and chat messages to run the app. Messages are sent to our AI provider (OpenAI) to create replies, and we use Supabase for login. We do not sell your data. Please do not share sensitive information such as passwords or bank details in chats. You can delete a chat from your Messages list."],
+  ["Credits and Payments",
+    "Each message uses credits. Paid plans, their price and what they include are shown before you buy. If a plan renews automatically, we will say so at checkout and you can cancel before the next renewal. Payments are non-refundable once credits are used, except where the law gives you a right to a refund."],
+  ["Availability and Liability",
+    "RRIZ is provided as is. It may be slow, unavailable or changed at any time. To the extent the law allows, we are not liable for decisions you make or losses you suffer because of AI replies or use of the app."],
+  ["Changes to These Terms",
+    "We may update these terms. The date above shows the latest version, and continuing to use RRIZ means you accept it."],
+  ["Contact",
+    "Questions about these terms or your data? Email support@your-domain.com."],
+];
 
 export default function TermsPage() {
   const router = useRouter();
 
   return (
-    <div className="min-h-screen w-full bg-black text-white py-16 px-5 flex justify-center">
+    <div className="relative isolate flex min-h-screen w-full justify-center bg-black px-5 py-10 text-white">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-80 bg-gradient-to-b from-[#6b0029] to-black"
+      />
+
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
-        className="w-full max-w-3xl space-y-10"
+        className="w-full max-w-2xl space-y-8"
       >
-        {/* Back Button */}
-        <button
-          onClick={() => router.back()}
-          className="flex items-center text-gray-400 hover:text-white mb-4"
-        >
-          <ArrowLeft className="w-5 h-5 mr-2" />
+        <button onClick={() => router.back()} className="flex items-center text-white/70 hover:text-white">
+          <ArrowLeft className="mr-2 size-5" />
           Back
         </button>
 
         <div>
           <h1 className="text-3xl font-bold">Terms & Conditions</h1>
-          <p className="text-neutral-500 text-sm mt-1">
-            RICHACLE — Research AI Agent for Daytrading — Last updated{" "}
-            {new Date().getFullYear()}
+          <p className="mt-1 text-sm text-white/50">
+            RRIZ · AI dating and rizz skills · Last updated 1 January 2027
           </p>
         </div>
 
-        <Separator className="bg-neutral-800" />
-
-        {/* 1 */}
-        <section className="space-y-3">
-          <h2 className="text-xl font-semibold">1. Acceptance of Terms</h2>
-          <p className="text-neutral-400 text-sm leading-relaxed">
-            By accessing or using RICHACLE, you acknowledge and agree to these Terms
-            & Conditions. If you do not agree, discontinue use immediately.
-          </p>
-        </section>
-
-        {/* 2 */}
-        <section className="space-y-3">
-          <h2 className="text-xl font-semibold">2. Use of the Platform</h2>
-          <p className="text-neutral-400 text-sm leading-relaxed">
-            RICHACLE provides an AI-driven research environment to analyze markets 
-            and generate daytrading insights. It may be used solely for legal research 
-            and informational purposes. Attempts to reverse-engineer the AI agents, 
-            exploit system functions, or manipulate markets may result in immediate 
-            permanent account termination.
-          </p>
-        </section>
-
-        {/* 3 */}
-        <section className="space-y-3">
-          <h2 className="text-xl font-semibold">3. Market Risk & Disclaimer</h2>
-          <p className="text-neutral-400 text-sm leading-relaxed">
-            Financial markets involve significant risk. No profitability, outcome, 
-            or specific trading result is guaranteed. AI-generated research and agent 
-            insights are for informational purposes and do not eliminate risk. You 
-            acknowledge that all trading decisions based on AI research are 
-            executed at your own discretion and absolute responsibility.
-          </p>
-        </section>
-
-        {/* 4 */}
-        <section className="space-y-3">
-          <h2 className="text-xl font-semibold">4. Data Privacy</h2>
-          <p className="text-neutral-400 text-sm leading-relaxed">
-            User information, research queries, and agent configurations are collected
-            solely to operate and enhance the platform. We do not sell or distribute
-            user data or proprietary research patterns. You are responsible for 
-            maintaining the confidentiality of your credentials and any integrated 
-            broker permissions.
-          </p>
-        </section>
-
-        {/* 5 */}
-        <section className="space-y-3">
-          <h2 className="text-xl font-semibold">5. Billing & Payments</h2>
-          <p className="text-neutral-400 text-sm leading-relaxed">
-            All payments are final and non-refundable once access to the research 
-            tools is granted. Subscription renewals occur automatically unless 
-            cancelled in advance. No refunds are issued for trading losses, 
-            AI hallucinations, system downtime, or the performance of decisions 
-            made based on agent research.
-          </p>
-        </section>
-
-        {/* 6 */}
-        <section className="space-y-3">
-          <h2 className="text-xl font-semibold">6. Limitation of Liability</h2>
-          <p className="text-neutral-400 text-sm leading-relaxed">
-            RICHACLE is not liable for losses, market movements, data delays,
-            exchange downtime, or financial damages caused by the use of its 
-            AI agents. The user assumes full responsibility for any real-world 
-            application of the research provided by the platform.
-          </p>
-        </section>
-
-        {/* 7 */}
-        <section className="space-y-3">
-          <h2 className="text-xl font-semibold">7. User Compliance & Legal Use</h2>
-          <p className="text-neutral-400 text-sm leading-relaxed">
-            Users are solely responsible for ensuring compliance with local trading
-            laws, taxation rules, and financial regulations before acting upon 
-            AI-generated research or connecting RICHACLE to any live trading environment.
-          </p>
-        </section>
-
-        {/* 8 */}
-        <section className="space-y-3">
-          <h2 className="text-xl font-semibold">8. Updates to Terms</h2>
-          <p className="text-neutral-400 text-sm leading-relaxed">
-            RICHACLE may update these terms at any time. Continued use of the
-            platform constitutes acceptance of all updated terms.
-          </p>
-        </section>
+        {SECTIONS.map(([title, text], i) => (
+          <section key={title} className="space-y-2">
+            <h2 className="text-lg font-semibold">
+              {i + 1}. {title}
+            </h2>
+            <p className="text-sm leading-relaxed text-zinc-400">{text}</p>
+          </section>
+        ))}
       </motion.div>
     </div>
   );

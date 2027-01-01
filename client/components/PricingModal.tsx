@@ -27,8 +27,8 @@ const FEATURES = [
 ];
 
 const PLANS = [
-  { price: 299 as const, extra: "" },
-  { price: 499 as const, extra: "Spend more time with her 💗" },
+  { price: 299 as const, extra: "is waiting for your reply", highlighted: false },
+  { price: 499 as const, extra: "Spend more time with her 💗", highlighted: true },
 ];
 
 type Status = "idle" | "loading" | "success";
@@ -305,43 +305,45 @@ if (!res.ok) {
               </ul>
 
               <div className="flex flex-col gap-[1.4dvh]">
-                {PLANS.map(({ price, extra }) => {
-                  const isThisLoading = status === "loading" && activePlan === price;
-                  const isThisSuccess = status === "success" && activePlan === price;
+                {PLANS.map(({ price, extra, highlighted }) => {
+  const isThisLoading = status === "loading" && activePlan === price;
+  const isThisSuccess = status === "success" && activePlan === price;
+  const extraText =
+    price === 299 ? `${character.name} ${extra}` : extra;
 
-                  return (
-                    <motion.button
-                      key={price}
-                      type="button"
-                      whileTap={{ scale: 0.96 }}
-                      disabled={status !== "idle"}
-                      onClick={() => handleSubscribe(price)}
-                      className={`flex h-[clamp(3rem,7dvh,3.75rem)] w-full items-center justify-between gap-3 rounded-2xl px-5 text-left outline-none transition-opacity focus-visible:brightness-125 disabled:opacity-70 ${
-                        extra
-                          ? "bg-gradient-to-r from-[#d10052] to-[#7a0030] shadow-[0_0_24px_rgba(255,0,98,0.65)]"
-                          : "bg-gradient-to-r from-black to-zinc-900"
-                      }`}
-                    >
-                      <span className="text-2xl font-bold">
-                        {isThisLoading ? (
-                          "Processing..."
-                        ) : isThisSuccess ? (
-                          "Subscribed"
-                        ) : (
-                          <>
-                            ₹{price}
-                            <span className="text-sm font-medium">/m</span>
-                          </>
-                        )}
-                      </span>
-                      {extra && (
-                        <span className="text-right text-xs font-semibold leading-tight">
-                          {extra}
-                        </span>
-                      )}
-                    </motion.button>
-                  );
-                })}
+  return (
+    <motion.button
+      key={price}
+      type="button"
+      whileTap={{ scale: 0.96 }}
+      disabled={status !== "idle"}
+      onClick={() => handleSubscribe(price)}
+      className={`flex h-[clamp(3rem,7dvh,3.75rem)] w-full items-center justify-between gap-3 rounded-2xl px-5 text-left outline-none transition-opacity focus-visible:brightness-125 disabled:opacity-70 ${
+        highlighted
+          ? "bg-gradient-to-r from-[#d10052] to-[#7a0030] shadow-[0_0_24px_rgba(255,0,98,0.65)]"
+          : "bg-gradient-to-r from-black to-zinc-900"
+      }`}
+    >
+      <span className="text-2xl font-bold">
+        {isThisLoading ? (
+          "Processing..."
+        ) : isThisSuccess ? (
+          "Subscribed"
+        ) : (
+          <>
+            ₹{price}
+            <span className="text-sm font-medium">/m</span>
+          </>
+        )}
+      </span>
+      {extraText && (
+        <span className="text-right text-xs font-semibold leading-tight">
+          {extraText}
+        </span>
+      )}
+    </motion.button>
+  );
+})}
               </div>
 
               {error && (
