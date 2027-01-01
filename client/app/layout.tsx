@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { Toaster } from "@/components/ui/sonner"
-import Script from "next/script";  // FIX
+import { Toaster } from "@/components/ui/sonner";
+import Script from "next/script";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -15,10 +15,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Richacle",
-  description: "Richacle is a Research and analysis AI Trading Software. Scans the Market in real time, Deeply research, Analysis, Risk Manage and more. also Connection of Brokers and Exchanges.", // FIX
+  title: "RRIZ",
+  description: "RRIZ is an AI dating assistant apps, helps user imrpove rizz skill",
   icons: {
-    icon: "/icon.png",
+    icon: "/icon.jpg",
   },
   manifest: "/manifest.json",
 };
@@ -38,7 +38,6 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
-
         {/* APP-OPEN FIX */}
         <Script
           id="open-in-chrome"
@@ -55,38 +54,30 @@ export default function RootLayout({
           }}
         />
 
-        {/* GOOGLE ANALYTICS */}
+        {/* Razorpay Checkout */}
         <Script
-          async
-          src="https://www.googletagmanager.com/gtag/js?id=G-957PBBTHH1"
+          id="razorpay-checkout"
+          src="https://checkout.razorpay.com/v1/checkout.js"
           strategy="afterInteractive"
         />
-
-        <Script id="google-analytics" strategy="afterInteractive">
-          {`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', 'G-957PBBTHH1');
-          `}
-        </Script>
 
         {/* Lemon Squeezy Affiliate Tracking */}
         <Script id="lemon-squeezy-affiliate-config" strategy="afterInteractive">
           {`window.lemonSqueezyAffiliateConfig = { store: "richcale" };`}
         </Script>
-        <Script 
-          src="https://lmsqueezy.com/affiliate.js" 
-          strategy="afterInteractive" 
-          defer 
+        <Script
+          src="https://lmsqueezy.com/affiliate.js"
+          strategy="afterInteractive"
+          defer
         />
+
         <Script id="register-sw" strategy="afterInteractive">
-  {`
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
-    }
-  `}
-</Script>
+          {`
+            if ('serviceWorker' in navigator) {
+              navigator.serviceWorker.register('/sw.js').catch(() => {});
+            }
+          `}
+        </Script>
 
         <Toaster position="bottom-left" richColors />
         {children}

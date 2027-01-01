@@ -1,0 +1,171 @@
+"use client";
+
+import { FormEvent, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { motion, MotionConfig } from "framer-motion";
+import { ChevronLeft } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import type { Character } from "@/lib/characters";
+import ProfileSheet from "@/components/ProfileSheet";
+import PricingModal from "@/components/PricingModal";
+import { supabase } from "@/lib/supabaseClient"; // match your file path
+
+type Message = { id: number; from: "me" | "her"; text: string; reaction?: string };
+
+const GRADIENT = "bg-gradient-to-b from-[#d10052] to-[#7a0030] shadow-[0_0_14px_rgba(255,0,98,0.45)]";
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
+
+export default function ChatScreen({ character }: { character: Character }) {
+  const [messages, setMessages] = useState<Message[]>([
+    { id: 0, from: "her", text: `Hey, I'm ${character.name}. How was your day?` },
+  ]);
+  const [text, setText] = useState("");
+  const [typing, setTyping] = useState(false);
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const [error, setError] = useState("");
+  const [showPricing, setShowPricing] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, typing]);
+
+  async function send(e: FormEvent) {
+    e.preventDefault();
+    const value = text.trim();
+    if (!value || typing) return;
+
+    const next: Message[] = [...messages, { id: messages.length, from: "me", text: value }];
+    setMessages(next);
+    setText("");
+    setError("");
+    setTyping(true);
+
+    try {
+      const { data: auth } = await supabase.auth.getSession();
+      const email = auth.session?.user.email;
+      if (!email) {
+        // Remember this chat, then send the guest to signup
+        document.cookie = `next=/${character.slug}; path=/; max-age=900; samesite=lax`;
+        window.location.href = "/signup";
+        return;
+      }
+
+      const res = await fetch(`${API_URL}/api/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          character: character.slug,
+          messages: next.slice(-20).map((m) => ({
+            role: m.from === "me" ? "user" : "assistant",
+            content: m.text,
+          })),
+        }),
+      });
+      if (res.status === 402) setShowPricing(true); // no credits
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(typeof body?.detail === "string" ? body.detail : "");
+      }
+      const data = await res.json();
+      setMessages([
+        ...messages,
+        { ...next[next.length - 1], reaction: data.reaction ?? undefined },
+        { id: next.length, from: "her", text: data.reply },
+      ]);
+    } catch (err) {
+      setMessages(messages); // undo, so the user can send again
+      setText(value);
+      setError((err instanceof Error && err.message) || "Couldn't send. Try again.");
+    } finally {
+      setTyping(false);
+    }
+  }
+
+  const avatar = (size: string) => (
+    <Avatar className={size}>
+      <AvatarImage src={character.src} alt={character.name} className="object-cover" />
+      <AvatarFallback className="bg-zinc-800 text-white">{character.name[0]}</AvatarFallback>
+    </Avatar>
+  );
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="mx-auto flex h-dvh max-w-md flex-col bg-black text-white">
+        <header className="flex items-center gap-3 p-3">
+          <Link href="/" aria-label="Back">
+            <ChevronLeft />
+          </Link>
+          <button
+            type="button"
+            onClick={() => setShowProfile(true)}
+            aria-label={`View ${character.name}'s profile`}
+            className="flex items-center gap-3 text-left"
+          >
+            {avatar("h-10 w-10 after:hidden")}
+            <div>
+              <h1 className="font-semibold leading-tight">{character.name}</h1>
+              <p className="text-xs text-zinc-400">{typing ? "typing..." : "AI companion"}</p>
+            </div>
+          </button>
+        </header>
+
+        <div className="flex-1 space-y-2 overflow-y-auto p-3">
+          {messages.map((msg) => (
+            <motion.div
+              key={msg.id}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              className={`flex items-end gap-2 ${msg.from === "me" ? "justify-end" : ""}`}
+            >
+              <div className={`relative max-w-[75%] ${msg.reaction ? "mb-4" : ""}`}>
+                <p
+                  className={`break-words rounded-3xl px-4 py-2 text-sm ${
+                    msg.from === "me" ? GRADIENT : "bg-zinc-800"
+                  }`}
+                >
+                  {msg.text}
+                </p>
+                {msg.reaction && (
+                  <motion.span
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    className="absolute -bottom-3 right-3 rounded-full bg-zinc-700 px-1.5 text-sm"
+                  >
+                    {msg.reaction}
+                  </motion.span>
+                )}
+              </div>
+            </motion.div>
+          ))}
+          {error && <p role="alert" className="text-center text-xs text-red-400">{error}</p>}
+          <div ref={bottomRef} />
+        </div>
+
+        <form onSubmit={send} className="p-3">
+          <div className="flex items-center gap-2 rounded-full bg-zinc-900 p-1 pl-2">
+            <Input
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder="Message..."
+              aria-label="Message"
+              maxLength={1000}
+              className="h-9 rounded-full border-0 bg-transparent text-white shadow-none focus-visible:border-transparent focus-visible:ring-0 dark:bg-transparent"
+            />
+            <Button type="submit" size="icon" aria-label="Send" className={`${GRADIENT} shrink-0 rounded-full text-white`}>
+              <svg viewBox="0 0 100 100" fill="none" aria-hidden="true" className="size-7">
+                <path fill="#FFFFFF" d="M27.8 30.6H69.2C73.4 30.6 76 35.1 73.8 38.7L51.3 74.1C49 77.7 43.5 77.1 42.1 73L38.3 56.8C37.8 54.6 38.8 52.3 40.7 51.2L57.7 41.3C58.8 40.7 59.1 39.2 58.4 38.2C57.7 37.2 56.3 36.9 55.2 37.5L37.8 47.6C35.8 48.7 33.3 48.3 31.8 46.5L23.9 37.2C21.2 34 23.5 30.6 27.8 30.6Z" />
+              </svg>
+            </Button>
+          </div>
+        </form>
+
+        <ProfileSheet character={character} open={showProfile} onClose={() => setShowProfile(false)} />
+        <PricingModal character={character} open={showPricing} onOpenChange={setShowPricing} />
+      </div>
+    </MotionConfig>
+  );
+}

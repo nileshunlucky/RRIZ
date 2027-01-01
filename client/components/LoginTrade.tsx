@@ -40,7 +40,7 @@ interface LoginTradeProps {
   } | null;
 }
 
-const API = "https://api.richacle.com";
+const API = "http://127.0.0.1:8000";
 const MIN_NOTIONAL = 100;
 const MAX_LEV = 125;
 const LEV_OPTIONS = Array.from({ length: MAX_LEV }, (_, i) => i + 1);

@@ -3,8 +3,8 @@
 import React, { useEffect, useMemo, useState } from "react"
 import { Search, X, Loader2, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react"
 
-const API_URL = "https://api.richacle.com/users-full"
-const TRADE_LOG_URL = "https://api.richacle.com/api/trade-log"
+const API_URL = "http://127.0.0.1:8000/users-full"
+const TRADE_LOG_URL = "http://127.0.0.1:8000/api/trade-log"
 
 interface AdminUser {
   id: string

@@ -3,8 +3,8 @@ import json
 import hmac
 import hashlib
 from datetime import datetime, timezone
+from typing import Literal
 from pydantic import BaseModel
-
 
 import razorpay
 from fastapi import APIRouter, HTTPException, Request
@@ -19,35 +19,55 @@ razorpay_client = razorpay.Client(
 
 RAZORPAY_WEBHOOK_SECRET = os.getenv("RAZORPAY_WEBHOOK_SECRET")
 
-# Map Razorpay plan IDs to your plans/credits (same tiers as Lemon Squeezy)
-STARTER_PLAN_ID = os.getenv("RAZORPAY_STARTER_PLAN_ID")
-PLANS = {
-    STARTER_PLAN_ID: {"plan": "Starter", "credits": 1000},
+# Replace with your 2 real Razorpay plan IDs (or set in env)
+PLAN_299_ID = os.getenv("RAZORPAY_PLAN_299_ID", "plan_REPLACE_ME_299")
+PLAN_499_ID = os.getenv("RAZORPAY_PLAN_499_ID", "plan_REPLACE_ME_499")
+
+PRICE_TO_PLAN_ID: dict[int, str] = {
+    299: PLAN_299_ID,
+    499: PLAN_499_ID,
 }
 
+PLANS: dict[str, dict[str, int | str]] = {
+    PLAN_299_ID: {"plan": "Plus 299", "price": 299, "credits": 1900},
+    PLAN_499_ID: {"plan": "Pro 499", "price": 499, "credits": 3100},
+}
+
+
 def _get(user, key):
-    """Works whether current_user is a dict or an object."""
     return user.get(key) if isinstance(user, dict) else getattr(user, key, None)
+
 
 class CreateSubReq(BaseModel):
     email: str
     name: str | None = None
+    plan: Literal[299, 499] = 299
+    characterId: str | None = None
+
 
 @router.post("/api/subscription/create-razorpay")
-async def razrpay(req: CreateSubReq):
-    plan_id = os.getenv("RAZORPAY_STARTER_PLAN_ID")
-    if not plan_id:
+async def create_razorpay_subscription(req: CreateSubReq):
+    plan_id = PRICE_TO_PLAN_ID.get(req.plan)
+    if not plan_id or plan_id.startswith("plan_REPLACE_ME"):
         raise HTTPException(status_code=500, detail="Plan ID not configured")
 
-    if not users_collection.find_one({"email": req.email}):
+    user = users_collection.find_one({"email": req.email})
+    if not user:
         raise HTTPException(status_code=404, detail="User not found")
 
     try:
+        notes = {
+            "email": req.email,
+            "plan_tier": str(req.plan),
+        }
+        if req.characterId:
+            notes["character_id"] = req.characterId
+
         subscription = razorpay_client.subscription.create({
             "plan_id": plan_id,
             "customer_notify": 1,
             "total_count": 12,
-            "notes": {"email": req.email},  # webhook uses this to find the user
+            "notes": notes,
         })
 
         return {
@@ -55,7 +75,7 @@ async def razrpay(req: CreateSubReq):
             "subscriptionId": subscription["id"],
             "keyId": os.getenv("RAZORPAY_KEY_ID"),
             "userEmail": req.email,
-            "userName": req.name,
+            "userName": req.name or _get(user, "name"),
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -85,9 +105,9 @@ async def razorpay_webhook(request: Request):
 
     subscription_id = sub.get("id")
     plan_id = sub.get("plan_id")
-    email = (sub.get("notes") or {}).get("email")
+    notes = sub.get("notes") or {}
+    email = notes.get("email")
 
-    # Find user by email from notes, fall back to stored subscription id
     query = {"email": email} if email else {"razorpay_subscription_id": subscription_id}
     user = users_collection.find_one(query)
     if not user:
@@ -95,7 +115,6 @@ async def razorpay_webhook(request: Request):
 
     now = datetime.now(timezone.utc)
 
-    # Activated or renewed: grant plan and (re)set credits
     if event in ("subscription.activated", "subscription.charged"):
         plan = PLANS.get(plan_id)
         if not plan:
@@ -109,13 +128,14 @@ async def razorpay_webhook(request: Request):
             "plan": plan["plan"],
             "active": True,
         }
+        if notes.get("character_id"):
+            update["subscribed_character_id"] = notes["character_id"]
         if event == "subscription.activated":
             update["subscription_started_at"] = now
 
         users_collection.update_one({"_id": user["_id"]}, {"$set": update})
         return {"status": "success", "message": "Subscription active, credits granted."}
 
-    # User or admin cancelled
     elif event == "subscription.cancelled":
         users_collection.update_one(
             {"_id": user["_id"]},
@@ -132,7 +152,6 @@ async def razorpay_webhook(request: Request):
         )
         return {"status": "success", "message": "Subscription cancelled."}
 
-    # Payment retries exhausted, or billing cycles finished
     elif event in ("subscription.halted", "subscription.completed"):
         users_collection.update_one(
             {"_id": user["_id"]},
@@ -145,7 +164,7 @@ async def razorpay_webhook(request: Request):
                     "active": False,
                 },
                 "$unset": {"razorpay_plan_id": ""},
-            },
+            },  
         )
         return {"status": "success", "message": "Subscription expired."}
 

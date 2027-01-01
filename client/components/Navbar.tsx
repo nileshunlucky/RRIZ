@@ -14,7 +14,7 @@ import {
 import DemoVideoModal, { DEMO_VIDEO_URL } from "@/components/DemoVideoModal";
 
 const SERVER_IP = "15.252.188.100";
-const API_BASE = "https://api.richacle.com";
+const API_BASE = "http://127.0.0.1:8000";
 
 const BINANCE_REF_LINK = "https://www.binance.com/register?ref=YCOBTLY6";
 const GMAIL_LINK = "mailto:richacle.ai@gmail.com";

@@ -2,14 +2,8 @@ from fastapi import FastAPI, Body, Form, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr
 from db import users_collection
-from lemon_webhook import router as lemon_webhook_router
-from ai_assistent import router as ai_assistent_router
-from perplexity import router as perplexity_router
-from scalping import router as scalp_router
-from backtest import router as backtest_router
-from binance import router as binance_router
-from algo import router as algo_router
 from razrpay import router as razrpay_router
+from rriz import router as rriz_router
 from datetime import datetime
 import random
 import re
@@ -21,20 +15,14 @@ app = FastAPI()
 # Allow CORS for your frontend
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["https://richacle.com","https://www.richacle.com","https://mellvitta.vercel.app","https://www.mellvitta.vercel.app", "http://localhost:3000"], 
+    allow_origins=["http://localhost:3000"], 
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 # add routers
-app.include_router(lemon_webhook_router)
-app.include_router(ai_assistent_router)
-app.include_router(perplexity_router)
-app.include_router(scalp_router)
-app.include_router(backtest_router)
-app.include_router(algo_router)
-app.include_router(binance_router)
+app.include_router(rriz_router)
 app.include_router(razrpay_router)
 
 @app.api_route("/health", methods=["GET", "HEAD"])

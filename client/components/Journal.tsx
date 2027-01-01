@@ -46,7 +46,7 @@ export default function Journal({ email, onClose }: JournalProps) {
     try {
       const formData = new FormData();
       formData.append("email", email);
-      const res = await fetch("https://richacle.onrender.com/api/trade-history", {
+      const res = await fetch("http://127.0.0.1:8000/api/trade-history", {
         method: "POST",
         body: formData,
       });
