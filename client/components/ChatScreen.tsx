@@ -15,7 +15,7 @@ import { supabase } from "@/lib/supabaseClient"; // match your file path
 type Message = { id: number; from: "me" | "her"; text: string; reaction?: string };
 
 const GRADIENT = "bg-gradient-to-b from-[#d10052] to-[#7a0030] shadow-[0_0_14px_rgba(255,0,98,0.45)]";
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
+const API_URL = "https://rriz.onrender.com";
 
 export default function ChatScreen({ character }: { character: Character }) {
   const [messages, setMessages] = useState<Message[]>([

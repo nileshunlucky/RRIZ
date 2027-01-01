@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { supabase } from "@/lib/supabaseClient";
 
-const API_URL = "http://127.0.0.1:8000/api/rizz";
+const API_URL = "https://rriz.onrender.com/api/rizz";
 const GRADIENT = "bg-gradient-to-b from-[#ff0066] to-[#b30042]";
 
 const styles = [

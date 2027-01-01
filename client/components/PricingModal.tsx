@@ -145,7 +145,7 @@ export default function PricingModal({
     setStatus("loading");
 
     try {
-      const res = await fetch("http://127.0.0.1:8000/api/subscription/create-razorpay", {
+      const res = await fetch("https://rriz.onrender.com/api/subscription/create-razorpay", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
